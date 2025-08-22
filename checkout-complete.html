@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Payment Complete</title>
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+    <style>
+        body {
+            background-color: #f8f9fa;
+            padding-top: 50px;
+        }
+        .success-container {
+            max-width: 600px;
+            margin: 0 auto;
+            text-align: center;
+        }
+        .success-icon {
+            color: #28a745;
+            font-size: 4rem;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="success-container">
+            <div class="success-icon">✓</div>
+            <h1 class="mb-4">Payment Successful!</h1>
+            <p class="lead mb-4">Your payment has been processed successfully. You will receive a confirmation email shortly.</p>
+            
+            <div class="alert alert-info" role="alert">
+                <strong>Transaction Details:</strong><br>
+                <small>Check the browser console for detailed transaction information.</small>
+            </div>
+            
+            <div class="mt-4">
+                <a href="/" class="btn btn-primary">Return to Home</a>
+                <a href="/test-checkout" class="btn btn-outline-secondary">Test Another Payment</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Parse URL parameters to get transaction details
+        const urlParams = new URLSearchParams(window.location.search);
+        const result = urlParams.get('result');
+        const sessionId = urlParams.get('session.id');
+        
+        console.log('Payment completed with result:', result);
+        console.log('Session ID:', sessionId);
+        
+        // You can add additional logic here to handle the payment result
+        if (result === 'SUCCESS') {
+            console.log('Payment was successful');
+        } else if (result === 'CANCELLED') {
+            console.log('Payment was cancelled');
+        } else if (result === 'FAILURE') {
+            console.log('Payment failed');
+        }
+    </script>
+</body>
+</html>

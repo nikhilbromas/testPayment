@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MPGS Test Page</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .test-container {
+            max-width: 600px;
+            margin: 0 auto;
+            background-color: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        .result {
+            margin-top: 10px;
+            padding: 10px;
+            background-color: #f8f9fa;
+            border-radius: 4px;
+            font-family: monospace;
+        }
+    </style>
+    <!-- MPGS Checkout Library -->
+    <script src="https://test-mib.mtf.gateway.mastercard.com/static/checkout/checkout.min.js" 
+            data-error="errorCallback"
+            data-cancel="cancelCallback"
+            data-complete="completeCallback"
+            data-beforeRedirect="Checkout.saveFormFields"
+            data-afterRedirect="Checkout.restoreFormFields">
+    </script>
+    <script>
+        // Callback functions for the MPGS Checkout
+        function errorCallback(error) {
+            console.error('Error:', error);
+            alert('Payment error: ' + (error.message || 'Please try again'));
+        }
+
+        function cancelCallback() {
+            console.log('Payment cancelled');
+            alert('Payment was cancelled');
+        }
+
+        function completeCallback(response) {
+            console.log('Payment completed:', response);
+            alert('Payment completed successfully!');
+        }
+    </script>
+</head>
+<body>
+    <div class="test-container">
+        <h1>MPGS Integration Test</h1>
+        
+        <div class="test-section">
+            <h3>1. Test Session Creation</h3>
+            <button onclick="testCreateSession()">Create Session</button>
+            <div id="sessionResult" class="result"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>2. Test Checkout Configuration</h3>
+            <button onclick="testCheckoutConfig()">Configure Checkout</button>
+            <div id="configResult" class="result"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>3. Test Embedded Payment</h3>
+            <button onclick="testEmbeddedPayment()">Show Embedded Payment</button>
+            <div id="embedded-payment" style="min-height: 200px; border: 1px solid #ddd; margin-top: 10px; padding: 10px;"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>4. Test Payment Page</h3>
+            <button onclick="testPaymentPage()">Show Payment Page</button>
+        </div>
+    </div>
+
+    <script>
+        let currentSessionId = null;
+
+        async function testCreateSession() {
+            const resultDiv = document.getElementById('sessionResult');
+            resultDiv.textContent = 'Creating session...';
+            
+            try {
+                const response = await fetch('/api/create-session', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (!response.ok) {
+                    throw new Error('Failed to create session');
+                }
+
+                const data = await response.json();
+                currentSessionId = data.session.id;
+                resultDiv.textContent = 'Session created successfully! ID: ' + currentSessionId;
+            } catch (error) {
+                resultDiv.textContent = 'Error: ' + error.message;
+            }
+        }
+
+        function testCheckoutConfig() {
+            const resultDiv = document.getElementById('configResult');
+            
+            if (!currentSessionId) {
+                resultDiv.textContent = 'Error: No session ID available. Create a session first.';
+                return;
+            }
+
+            try {
+                Checkout.configure({
+                    session: {
+                        id: currentSessionId
+                    }
+                });
+                resultDiv.textContent = 'Checkout configured successfully with session ID: ' + currentSessionId;
+            } catch (error) {
+                resultDiv.textContent = 'Error configuring checkout: ' + error.message;
+            }
+        }
+
+        async function testEmbeddedPayment() {
+            try {
+                // Create checkout session with order details
+                const checkoutData = {
+                    apiOperation: "PAY",
+           
+            session: {
+                id: currentSessionId
+            },
+                };
+
+                // Create checkout session using INITIATE_CHECKOUT
+                const checkoutResponse = await fetch('/api/create-checkout', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(checkoutData)
+                });
+
+                if (!checkoutResponse.ok) {
+                    throw new Error('Failed to create checkout session');
+                }
+
+                const checkoutResult = await checkoutResponse.json();
+                
+                // Configure the Checkout object with the session ID
+                Checkout.configure({
+                    session: {
+                        id: checkoutResult.session.id
+                    }
+                });
+
+                // Show the embedded payment page
+                Checkout.showEmbeddedPage('#embedded-payment');
+            } catch (error) {
+                alert('Error showing embedded payment: ' + error.message);
+            }
+        }
+
+        async function testPaymentPage() {
+            try {
+                // Create checkout session with order details
+                const checkoutData = {
+                    order: {
+                        amount: 100.00,
+                        currency: 'USD',
+                        id: 'order-' + Date.now(),
+                        description: 'Test order'
+                    }
+                };
+
+                // Create checkout session using INITIATE_CHECKOUT
+                const checkoutResponse = await fetch('/api/create-checkout', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(checkoutData)
+                });
+
+                if (!checkoutResponse.ok) {
+                    throw new Error('Failed to create checkout session');
+                }
+
+                const checkoutResult = await checkoutResponse.json();
+                
+                // Configure the Checkout object with the session ID
+                Checkout.configure({
+                    session: {
+                        id: checkoutResult.session.id
+                    }
+                });
+
+                // Show the payment page
+                Checkout.showPaymentPage();
+            } catch (error) {
+                alert('Error showing payment page: ' + error.message);
+            }
+        }
+    </script>
+</body>
+</html> 
